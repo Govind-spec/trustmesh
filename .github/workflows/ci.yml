@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -n auto --cov
+
+  firmware:
+    name: ESP32-C3 firmware in QEMU
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    container: espressif/idf:v5.5.7
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the emulator
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libgcrypt20 libglib2.0-0 libpixman-1-0 libsdl2-2.0-0 libslirp0
+          python "$IDF_PATH/tools/idf_tools.py" install qemu-riscv32
+      - name: Build board, QEMU and secure firmware
+        working-directory: firmware/esp32c3
+        run: |
+          . "$IDF_PATH/export.sh"
+          espsecure.py generate_signing_key --version 2 --scheme rsa3072 secure_boot_signing_key.pem
+          build() { idf.py -B "$1" -D SDKCONFIG="$1/sdkconfig" -D "SDKCONFIG_DEFAULTS=$2" build; }
+          build build-board "sdkconfig.defaults"
+          build build-qemu "sdkconfig.defaults;sdkconfig.qemu"
+          build build-secure "sdkconfig.defaults;sdkconfig.secure;sdkconfig.qemu"
+      - name: Attest the firmware against a real gateway
+        run: |
+          . "$IDF_PATH/export.sh"
+          python3 -m venv /tmp/trustmesh && /tmp/trustmesh/bin/pip install -e ".[dev]"
+          export TRUSTMESH_QEMU_BUILD="$PWD/firmware/esp32c3/build-qemu"
+          export TRUSTMESH_QEMU_SECURE_BUILD="$PWD/firmware/esp32c3/build-secure"
+          /tmp/trustmesh/bin/pytest tests/test_esp32_qemu.py -n 2

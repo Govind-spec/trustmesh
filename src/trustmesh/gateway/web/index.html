@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrustMesh</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23245fcb' d='M16 2l12 5v9c0 7-5 12-12 14C9 28 4 23 4 16V7z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' d='M10 16l4 4 8-8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<main id="login" class="login" hidden>
+  <form id="login-form">
+    <h1>TrustMesh</h1>
+    <p>Log in with the operator token that was printed when this gateway was set up.</p>
+    <label for="login-token">Operator token</label>
+    <input id="login-token" type="password" autocomplete="current-password" required>
+    <p id="login-error" class="form-error" role="alert"></p>
+    <button class="primary">Log in</button>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header class="top">
+    <span class="brand">TrustMesh</span>
+    <nav aria-label="Views">
+      <button data-view="network" aria-current="page">Network</button>
+      <button data-view="firmware">Firmware</button>
+      <button data-view="audit">Audit log</button>
+    </nav>
+    <span id="live" class="live" role="status"></span>
+    <button id="enroll" class="primary">Enroll device</button>
+    <button id="logout">Log out</button>
+  </header>
+
+  <section id="view-network">
+    <dl id="tiles" class="tiles"></dl>
+    <div class="columns">
+      <div>
+        <div id="zones" class="zones">
+          <section id="door-panel" class="panel door" aria-labelledby="door-title">
+            <h2 id="door-title">Refused at the door</h2>
+            <p class="hint">Connections that never became devices: no valid certificate, or nobody enrolled them.</p>
+            <ol id="door" class="log"></ol>
+          </section>
+        </div>
+      </div>
+      <aside id="lab" class="panel lab" aria-labelledby="lab-title" hidden>
+        <h2 id="lab-title">Attack lab</h2>
+        <p class="hint">Each attack runs against this gateway over real network connections, using simulated devices.</p>
+        <div id="lab-run" class="run" aria-live="polite" hidden></div>
+        <div id="lab-list"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="view-firmware" class="panel" hidden>
+    <h2>Firmware releases</h2>
+    <p class="hint">These signed hashes are the reference values. A device that runs anything else is quarantined.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Model</th><th>Version</th><th>Security version</th><th>Status</th><th>Devices</th><th>Firmware hash</th><th>Notes</th><th><span class="sr">Actions</span></th></tr></thead>
+      <tbody id="releases"></tbody>
+    </table></div>
+  </section>
+
+  <section id="view-audit" class="panel" hidden>
+    <h2>Audit log</h2>
+    <p class="hint">Every entry is chained to the one before it, and the chain is signed. Check it with <code>trustmesh audit</code>.</p>
+    <div class="filters">
+      <label>Search <input id="audit-search" type="search"></label>
+      <label>Severity
+        <select id="audit-severity">
+          <option value="">All</option><option value="critical">Critical</option><option value="warning">Warning</option>
+          <option value="good">Good</option><option value="info">Info</option>
+        </select>
+      </label>
+    </div>
+    <ol id="audit" class="log"></ol>
+  </section>
+</div>
+
+<dialog id="drawer" class="drawer" aria-labelledby="drawer-title"><div id="drawer-body"></div></dialog>
+<dialog id="modal" class="modal"><div id="modal-body"></div></dialog>
+<div id="toast" class="toast" role="status"></div>
+</body>
+</html>

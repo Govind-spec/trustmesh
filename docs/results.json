@@ -1,0 +1,234 @@
+{
+  "machine": {
+    "cpu": "Apple M4, 10 cores",
+    "system": "Darwin 27.2.0",
+    "python": "3.12.13",
+    "cryptography": "51.0.1",
+    "trustmesh": "1.0.0",
+    "date": "2026-12-23",
+    "load": 5.5
+  },
+  "operations": {
+    "table": {
+      "Device: boot (check image, DICE, issue Alias certificate)": {
+        "n": 300,
+        "p50": 0.8372919983230531,
+        "p95": 1.3240481785032898,
+        "max": 2.0303340861573815
+      },
+      "Device: build and sign evidence": {
+        "n": 500,
+        "p50": 0.24289550492540002,
+        "p95": 0.30073089292272925,
+        "max": 0.6384999724105
+      },
+      "Verifier: appraise evidence": {
+        "n": 1000,
+        "p50": 0.32793747959658504,
+        "p95": 0.5371437640860677,
+        "max": 0.8937919046729803
+      },
+      "Verifier: sign the attestation result": {
+        "n": 500,
+        "p50": 0.16079150373116136,
+        "p95": 0.25529549457132816,
+        "max": 0.45733305159956217
+      },
+      "Boot, TLS 1.3, enrollment, attestation and verdict together": {
+        "n": 60,
+        "p50": 16.403834044467658,
+        "p95": 18.632529501337558,
+        "max": 20.565500017255545
+      }
+    },
+    "evidence_bytes": 450,
+    "result_bytes": 447
+  },
+  "fleet": [
+    {
+      "devices": 10,
+      "join_seconds": 0.1405462920665741,
+      "joins_per_second": 71.15093435025088,
+      "retried": 0,
+      "attestations": 30,
+      "false_alarms": 0,
+      "messages_per_second": 4023.2680015518786,
+      "messages_refused": 0
+    },
+    {
+      "devices": 50,
+      "join_seconds": 0.6766038750065491,
+      "joins_per_second": 73.89848306664817,
+      "retried": 0,
+      "attestations": 150,
+      "false_alarms": 0,
+      "messages_per_second": 4336.272109073208,
+      "messages_refused": 0
+    },
+    {
+      "devices": 200,
+      "join_seconds": 3.174146540928632,
+      "joins_per_second": 63.00906319891827,
+      "retried": 72,
+      "attestations": 600,
+      "false_alarms": 0,
+      "messages_per_second": 3744.4789436751266,
+      "messages_refused": 0
+    }
+  ],
+  "detection": {
+    "legitimate": {
+      "title": "Genuine device joins",
+      "defence": "Enrollment, attestation and role policy",
+      "group": "legitimate",
+      "trials": 20,
+      "stopped": 20,
+      "p50": null,
+      "max": null
+    },
+    "counterfeit": {
+      "title": "Counterfeit device",
+      "defence": "Manufacturer certificate checked in TLS",
+      "group": "unauthorized",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 12.262374977581203,
+      "max": 15.260541928000748
+    },
+    "unregistered": {
+      "title": "Genuine but not enrolled",
+      "defence": "Enrollment registry",
+      "group": "unauthorized",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 14.436937519349158,
+      "max": 19.11987503990531
+    },
+    "stolen-token": {
+      "title": "Reused enrollment token",
+      "defence": "Single-use tokens",
+      "group": "unauthorized",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 15.290124516468495,
+      "max": 18.037041067145765
+    },
+    "legacy-client": {
+      "title": "Plaintext and old TLS",
+      "defence": "TLS 1.3 only, client certificate required",
+      "group": "unauthorized",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 8.445436542388052,
+      "max": 11.888458975590765
+    },
+    "rogue-gateway": {
+      "title": "Fake gateway",
+      "defence": "Device trusts only the mesh CA",
+      "group": "unauthorized",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 8.133749943226576,
+      "max": 13.504541013389826
+    },
+    "tampered": {
+      "title": "Backdoored firmware",
+      "defence": "DICE measurement against signed releases",
+      "group": "tampered",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 19.345458538737148,
+      "max": 20.808000001125038
+    },
+    "forged-measurement": {
+      "title": "Firmware that lies",
+      "defence": "Hash certified by the boot layer",
+      "group": "tampered",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 19.691750523634255,
+      "max": 23.0288339080289
+    },
+    "replay": {
+      "title": "Replayed evidence",
+      "defence": "Single-use 256-bit nonce",
+      "group": "tampered",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 5.516374949365854,
+      "max": 6.308875046670437
+    },
+    "borrowed-evidence": {
+      "title": "Relayed evidence",
+      "defence": "TLS key and evidence key are the same",
+      "group": "tampered",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 22.674312524031848,
+      "max": 26.497957995161414
+    },
+    "downgrade": {
+      "title": "Firmware downgrade",
+      "defence": "Rollback fuse, then minimum security version",
+      "group": "tampered",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 23.18545855814591,
+      "max": 27.070416952483356
+    },
+    "clone": {
+      "title": "Cloned device",
+      "defence": "Continuity chain",
+      "group": "tampered",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 36.23806202085689,
+      "max": 41.01587494369596
+    },
+    "debug-port": {
+      "title": "Open debug port",
+      "defence": "Certified boot configuration",
+      "group": "tampered",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 21.530666446778923,
+      "max": 27.154000010341406
+    },
+    "lateral-movement": {
+      "title": "Compromised insider",
+      "defence": "Least privilege and reputation",
+      "group": "misuse",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 5.069395527243614,
+      "max": 6.828707875683904
+    },
+    "flood": {
+      "title": "Flood and false data",
+      "defence": "Rate limit and plausibility checks",
+      "group": "misuse",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 38.613333425018936,
+      "max": 68.19912500213832
+    },
+    "revocation": {
+      "title": "Stolen device",
+      "defence": "Live revocation",
+      "group": "misuse",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 6.240124988835305,
+      "max": 6.48704101331532
+    },
+    "vulnerable-release": {
+      "title": "Vulnerable release",
+      "defence": "Withdrawal and automatic recovery",
+      "group": "misuse",
+      "trials": 20,
+      "stopped": 20,
+      "p50": 19.467208010610193,
+      "max": 27.548874961212277
+    }
+  }
+}

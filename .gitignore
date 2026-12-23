@@ -1,0 +1,26 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+dist/
+build/
+*.egg-info/
+# Runtime state: contains private keys. Never commit.
+/.trustmesh/
+/var/
+*.key
+*.pem
+!docs/**/*.pem
+# ESP-IDF
+firmware/**/build*/
+firmware/**/sdkconfig
+firmware/**/sdkconfig.old
+firmware/**/managed_components/
+firmware/**/dependencies.lock
+.DS_Store
+.coverage
+htmlcov/
+secure_boot_signing_key.pem
+/out/

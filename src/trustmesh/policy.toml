@@ -1,0 +1,76 @@
+# TrustMesh policy. Everything that is not granted here is denied.
+# Copy this file, edit it, and pass it with:  trustmesh gateway --policy my-policy.toml
+
+[attestation]
+challenge_lifetime = 10     # seconds a device has to answer a challenge
+result_lifetime = 60        # seconds an attestation result stays valid
+reattest_at = 0.75          # ask again after this fraction of the lifetime
+
+[trust]
+trusted_at = 75             # score needed for full role privileges
+restricted_at = 50          # below this the device is quarantined
+recovery_margin = 3         # extra points needed to climb back (stops flapping)
+reputation_half_life = 180  # seconds for half of a reputation loss to heal
+
+[limits]
+enrollment_token_lifetime = 900
+telemetry_per_second = 4
+telemetry_burst = 12
+handshake_timeout = 10      # a small microcontroller needs seconds for its first handshake
+pending_connections = 64
+
+# --- Roles: what a device may do once it is trusted -------------------------------------------
+
+[roles.temperature-sensor]
+publish = ["env.temperature"]
+request = []
+accept = []
+
+[roles.air-quality-sensor]
+publish = ["env.air"]
+request = []
+accept = []
+
+[roles.smart-lock]
+publish = ["lock.state"]
+request = []
+accept = ["lock.lock", "lock.unlock"]
+
+[roles.access-controller]
+publish = ["access.state"]
+request = ["lock.lock", "lock.unlock"]
+accept = []
+
+[roles.camera]
+publish = ["camera.motion"]
+request = []
+accept = []
+
+# --- Actions: extra conditions on top of the role ---------------------------------------------
+
+[actions."lock.lock"]
+min_score = 75
+min_assurance = 0
+
+[actions."lock.unlock"]
+min_score = 85              # opening a door needs more trust than closing it
+min_assurance = 0           # set to 2 in production: only hardware-rooted devices may open doors
+
+# --- Topics: what plausible data looks like ---------------------------------------------------
+
+[topics."env.temperature"]
+celsius = [-40.0, 85.0]
+
+[topics."env.air"]
+co2_ppm = [300.0, 10000.0]
+pm25 = [0.0, 1000.0]
+
+[topics."lock.state"]
+locked = [0.0, 1.0]
+battery = [0.0, 100.0]
+
+[topics."access.state"]
+badge_reads = [0.0, 100000.0]
+
+[topics."camera.motion"]
+events = [0.0, 10000.0]

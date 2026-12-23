@@ -1,0 +1,5 @@
+# QEMU: emulated Ethernet, emulated fuses. Always endorsed as AL0 simulated.
+CONFIG_ETH_USE_OPENETH=y
+CONFIG_TRUSTMESH_QEMU=y
+CONFIG_TRUSTMESH_UDS_EFUSE=y
+CONFIG_ESP_TASK_WDT_EN=n

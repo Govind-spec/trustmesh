@@ -1,0 +1,22 @@
+menu "TrustMesh"
+    config TRUSTMESH_SECURITY_VERSION
+        int "Security version of this firmware"
+        default 1
+        help
+            Raise this number in every release that fixes a vulnerability. It must match the signed release
+            manifest. With anti-rollback enabled, set BOOTLOADER_APP_SECURE_VERSION to the same value.
+
+    config TRUSTMESH_UDS_EFUSE
+        bool "Keep the device secret in an eFuse key block"
+        default n
+        help
+            On: the secret (UDS) is in BLOCK_KEY0 with purpose HMAC_UP. Software can use it through the HMAC
+            peripheral but cannot read it.
+            Off: the secret is in the NVS flash partition. Only for development boards (AL1).
+
+    config TRUSTMESH_QEMU
+        bool "Build for the QEMU emulator"
+        default n
+        help
+            Reports the platform as qemu-esp32c3 and sends synthetic sensor values.
+endmenu

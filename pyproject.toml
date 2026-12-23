@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "trustmesh"
+version = "1.0.0"
+description = "Zero-trust IoT security platform: DICE identity, remote attestation, signed firmware and continuous authorization"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+keywords = ["iot", "zero-trust", "attestation", "dice", "rats", "esp32", "mcuboot", "security"]
+dependencies = [
+  "cryptography>=43",
+  "cbor2>=5.6.5",
+  "aiohttp>=3.10",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "pytest-xdist>=3.6", "pytest-cov>=5", "hypothesis>=6.100", "ruff>=0.6", "imgtool>=2.1"]
+
+[project.scripts]
+trustmesh = "trustmesh.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/trustmesh"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+  "attack: adversarial test - the platform must refuse, detect or contain the attack",
+  "firmware: runs the ESP32-C3 firmware in QEMU; needs ESP-IDF",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC"]
+ignore = ["S101", "S311", "ASYNC109"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E501"]
+"tools/*" = ["S", "E501"]
+"src/trustmesh/sim/*.py" = ["E501"]
+
+[tool.coverage.run]
+source = ["trustmesh"]
+branch = true
+
+[tool.coverage.report]
+skip_covered = true
+exclude_also = ["if __name__ == .__main__.:", "\\.\\.\\.$"]

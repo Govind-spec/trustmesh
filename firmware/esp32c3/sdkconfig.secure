@@ -1,0 +1,24 @@
+# Production (AL2). READ docs/hardware.md FIRST: on a real chip these settings burn fuses at the first
+# boot and cannot be undone. Tested in QEMU, where the fuses are a file.
+CONFIG_TRUSTMESH_UDS_EFUSE=y
+CONFIG_ESP32C3_REV_MIN_3=y
+
+# Only signed firmware runs
+CONFIG_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_V2_ENABLED=y
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y
+CONFIG_SECURE_BOOT_SIGNING_KEY="secure_boot_signing_key.pem"
+
+# Flash content is unreadable outside the chip
+CONFIG_SECURE_FLASH_ENC_ENABLED=y
+CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
+
+# Settings are encrypted with a key that is derived from eFuse BLOCK_KEY1
+CONFIG_NVS_ENCRYPTION=y
+CONFIG_NVS_SEC_KEY_PROTECT_USING_HMAC=y
+CONFIG_NVS_SEC_HMAC_EFUSE_KEY_ID=1
+
+# Older security versions do not boot
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK=y
+CONFIG_BOOTLOADER_APP_SECURE_VERSION=1
