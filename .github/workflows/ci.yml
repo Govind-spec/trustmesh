@@ -62,4 +62,5 @@ jobs:
           python3 -m venv /tmp/trustmesh && /tmp/trustmesh/bin/pip install -e ".[dev]"
           export TRUSTMESH_QEMU_BUILD="$PWD/firmware/esp32c3/build-qemu"
           export TRUSTMESH_QEMU_SECURE_BUILD="$PWD/firmware/esp32c3/build-secure"
-          /tmp/trustmesh/bin/pytest tests/test_esp32_qemu.py -n 2
+          # One board at a time: the emulator is slow on a shared machine
+          /tmp/trustmesh/bin/pytest tests/test_esp32_qemu.py -v --durations=0

@@ -28,6 +28,8 @@ BUILD = os.environ.get("TRUSTMESH_QEMU_BUILD")
 SECURE_BUILD = os.environ.get("TRUSTMESH_QEMU_SECURE_BUILD")
 IDF_PYTHON = Path(os.environ.get("IDF_PYTHON_ENV_PATH", "missing")) / "bin" / "python"
 APP = "trustmesh-esp32c3.bin"
+FIRST_SECURE_BOOT = 240  # seconds. The board encrypts its whole flash first: 13 s on an M4
+REFUSALS = (b"No bootable app partitions", b"Signature verification failed")
 
 pytestmark = [
     pytest.mark.firmware,
@@ -57,7 +59,7 @@ class Board:
 
     @contextlib.asynccontextmanager
     async def power(self, folder: Path | None = None, build: Path | None = None, *options: str):
-        """Switch the board on. Yields its serial log."""
+        """Switch the board on. Yields its serial log, and prints it if the test fails meanwhile."""
         log = (folder or self.folder) / "serial.log"
         with log.open("wb") as output:
             process = await asyncio.create_subprocess_exec(
@@ -69,6 +71,9 @@ class Board:
             )
         try:
             yield log
+        except BaseException:
+            print(f"--- serial log of {log.parent.name} ---\n{log.read_text(errors='replace')[-12000:]}")
+            raise
         finally:
             with contextlib.suppress(ProcessLookupError):
                 process.terminate()
@@ -88,10 +93,23 @@ class Board:
                     seen, last = seen + 1, now
         return self.view
 
+    async def refused(self, log: Path, seconds: float = 60) -> None:
+        """Wait until the bootloader says that it will not start the application."""
+        async with asyncio.timeout(seconds):
+            while True:
+                await asyncio.sleep(0.1)
+                if contains(log, *REFUSALS):
+                    return
+
     def _verdict_time(self):
         device = self.lab.device(self.name)
         attestation = device and self.lab.platform.view(device)["attestation"]
         return attestation and attestation["issued_at"]
+
+
+def contains(log: Path, *texts: bytes) -> bool:
+    content = log.read_bytes()
+    return any(text in content for text in texts)
 
 
 def patched(image: bytes, old: bytes, new: bytes) -> bytes:
@@ -155,7 +173,7 @@ async def test_cloned_flash_and_fuses_are_detected(lab, tmp_path):
 async def test_secure_boot_build_is_trusted_and_refuses_changed_flash(lab, tmp_path):
     board = Board(lab, tmp_path / "board", Path(SECURE_BUILD))
     async with board.power():
-        view = await board.attested()
+        view = await board.attested(seconds=FIRST_SECURE_BOOT)
         await asyncio.sleep(1)
     assert view["state"] == State.TRUSTED
     assert view["assurance"] == Assurance.SIMULATED  # emulated fuses are never more than AL0
@@ -167,8 +185,7 @@ async def test_secure_boot_build_is_trusted_and_refuses_changed_flash(lab, tmp_p
         image.seek(0x20000 + 0x8000)
         image.write(os.urandom(16))
     async with board.power() as log:
+        await board.refused(log)
         with pytest.raises(TimeoutError):
-            await board.attested(seconds=12)
-    text = log.read_text(errors="replace")
-    assert "DICE identity" not in text
-    assert "No bootable app partitions" in text or "Signature verification failed" in text
+            await board.attested(seconds=10)
+        assert not contains(log, b"DICE identity")  # the changed application never started
