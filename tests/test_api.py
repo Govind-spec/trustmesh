@@ -12,6 +12,7 @@ import pytest_asyncio
 
 from trustmesh.gateway.api import COOKIE, Dashboard
 from trustmesh.gateway.operator import OperatorAuth, create_operator
+from trustmesh.sim.control import ScenarioRunner
 
 
 @pytest_asyncio.fixture
@@ -43,7 +44,9 @@ async def test_login_sets_a_protected_cookie(site):
     assert "SameSite=Strict" in cookie
     async with site.get("/api/state") as response:
         assert response.status == 200
-        assert {"devices", "releases", "audit", "stats"} <= set(await response.json())
+        state = await response.json()
+        assert {"devices", "releases", "audit", "stats"} <= set(state)
+        assert state["login"] is True
 
 
 @pytest.mark.attack
@@ -91,6 +94,55 @@ async def test_cross_site_requests_and_dns_rebinding_are_refused(site):
         assert response.status == 415
     async with site.get("/api/state", headers={"Host": "evil.example"}) as response:
         assert response.status == 421
+
+
+@pytest.mark.attack
+@pytest.mark.parametrize(
+    "options",
+    [{}, {"host": "0.0.0.0"}, {"host": "0.0.0.0", "lab": object()}, {"host": "::", "lab": object()}],
+)
+def test_only_a_local_lab_may_run_without_a_login(options):
+    with pytest.raises(ValueError, match="without a login"):
+        Dashboard(None, None, **options)
+
+
+@pytest_asyncio.fixture
+async def open_site(lab):
+    dashboard = Dashboard(lab.platform, None, port=0, lab=ScenarioRunner(lab, pace=0))
+    await dashboard.start()
+    async with aiohttp.ClientSession(dashboard.url) as client:
+        client.lab = lab
+        yield client
+    await dashboard.stop()
+
+
+async def test_the_lab_opens_without_a_login(open_site):
+    async with open_site.get("/api/state") as response:
+        assert response.status == 200
+        assert (await response.json())["login"] is False
+    async with open_site.get("/api/events") as stream:
+        assert (await stream.content.readline()).strip() == b"event: snapshot"
+    status, _ = await post(open_site, "/api/enrollments", {"name": "new-camera", "role": "camera"})
+    assert status == 200
+    status, _ = await post(open_site, "/api/login", {"token": "anything"})
+    assert status == 404
+
+
+@pytest.mark.attack
+async def test_other_websites_cannot_use_the_open_lab(open_site):
+    """Without a login, these checks are all that stands between a web page and the lab."""
+    body = {"scenario": "counterfeit"}
+    for origin in ("https://evil.example", "http://localhost:1", "null"):
+        status, _ = await post(open_site, "/api/lab/run", body, headers={"Origin": origin})
+        assert status == 403
+    async with open_site.post("/api/lab/run", data=json.dumps(body)) as response:  # no preflight needed
+        assert response.status == 415
+    for method, path in (("GET", "/api/state"), ("GET", "/api/events"), ("POST", "/api/lab/run")):
+        options = {"json": body} if method == "POST" else {}
+        async with open_site.request(method, path, headers={"Host": "evil.example"}, **options) as response:
+            assert response.status == 421
+    async with open_site.get("/api/state", headers={"Origin": "https://evil.example"}) as response:
+        assert "Access-Control-Allow-Origin" not in response.headers  # the browser hides the answer
 
 
 async def test_page_has_a_strict_content_security_policy(site):

@@ -15,7 +15,7 @@ the ESP32-C3, an affordable Wi-Fi microcontroller.
 | **Firmware** | MCUboot image format, two independent signatures, downgrade protection |
 | **Decision** | An explainable trust score, and a policy that denies everything it does not grant |
 | **Response** | Automatic quarantine, live revocation, recovery by signed update |
-| **Proof** | 17 scenarios, 489 automated tests, and tests that remove defences to show that they matter |
+| **Proof** | 17 scenarios, 495 automated tests, and tests that remove defences to show that they matter |
 
 ## Try it
 
@@ -33,8 +33,9 @@ python3 -m venv .venv
 .venv/bin/trustmesh lab
 ```
 
-Open the dashboard link that the last command prints. It logs you in. Eight simulated devices are online,
-and the **Attack lab** on the right runs attacks against them over real TLS connections.
+Open the dashboard link that the last command prints. Eight simulated devices are online, and the
+**Attack lab** on the right runs attacks against them over real TLS connections. The lab needs no login,
+because it is a throwaway demo on your own computer. A real gateway does.
 
 Prefer the terminal? This runs all 17 scenarios in a few seconds:
 
@@ -92,7 +93,7 @@ Measured on an Apple M4 over loopback with simulated devices. [Full tables and m
 | Boot, connect, enroll and attest | 16 ms median |
 | Judge one piece of evidence | 0.3 ms median |
 | 200 devices joining at once | all trusted after 3.2 s |
-| Automated tests | 489, plus 4 that run the ESP32 firmware in QEMU. 91 % code coverage |
+| Automated tests | 495, plus 4 that run the ESP32 firmware in QEMU. 91 % code coverage |
 
 These are the attacks the project was designed against. The numbers show that the defences work as
 designed. They are not a detection rate for unknown attacks.

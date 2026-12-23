@@ -11,6 +11,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 
 import pytest
@@ -70,6 +71,8 @@ def test_gateway_and_device_as_separate_processes(tmp_path, capsys, monkeypatch)
     device = None
     try:
         gateway.wait_for("Dashboard")
+        with pytest.raises(urllib.error.HTTPError, match="401"):  # unlike the lab, a gateway needs a login
+            urllib.request.urlopen(f"http://127.0.0.1:{web}/api/state", timeout=10)
         capsys.readouterr()
         monkeypatch.setenv("TRUSTMESH_OPERATOR_TOKEN", "wrong")
         enroll = ["enroll", "lobby", "temperature-sensor", "--url", f"http://127.0.0.1:{web}"]
@@ -102,24 +105,23 @@ def test_lab_runs_a_scenario_from_the_dashboard(tmp_path):
     web = free_port()
     lab = Process(tmp_path / "lab.log", "lab", "--port", free_port(), "--dashboard-port", web, "--pace", 0)
     try:
-        token = lab.wait_for(r"#(?:token=)?([A-Za-z0-9_-]{32})")[1]
         url = f"http://127.0.0.1:{web}"
+        lab.wait_for(re.escape(url))
+        assert "token" not in lab.log.read_text()  # the lab has no login
 
-        def call(path: str, body: dict | None = None, cookie: str = ""):
+        def call(path: str, body: dict | None = None):
             request = urllib.request.Request(
                 url + path,
                 data=None if body is None else json.dumps(body).encode(),
-                headers={"Content-Type": "application/json", "Cookie": cookie},
+                headers={"Content-Type": "application/json"},
             )
             with urllib.request.urlopen(request, timeout=10) as response:
-                return response.headers, json.load(response)
+                return json.load(response)
 
-        headers, _ = call("/api/login", {"token": token})
-        cookie = headers["Set-Cookie"].partition(";")[0]
-        call("/api/lab/run", {"scenario": "counterfeit"}, cookie)
+        call("/api/lab/run", {"scenario": "counterfeit"})
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
-            _, state = call("/api/state", cookie=cookie)
+            state = call("/api/state")
             if any(e["kind"] == "tls.rejected" for e in state["audit"]):
                 break
             time.sleep(0.1)

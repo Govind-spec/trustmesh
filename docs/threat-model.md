@@ -48,7 +48,7 @@ Further tests cover what a scenario cannot show:
 |---|---|
 | Broken and hostile input: every byte of a message or image changed, random input, oversized frames | `test_codec.py`, `test_firmware.py`, `test_gateway.py` |
 | Certificates with wrong usages, names, dates, issuers or unknown critical extensions | `test_identity.py` |
-| Dashboard: login limit, cross-site requests, DNS rebinding, security headers, session end | `test_api.py` |
+| Dashboard: login limit, cross-site requests, DNS rebinding, security headers, session end, no login only in the lab | `test_api.py` |
 | Audit log: edited, deleted and reordered entries | `test_store.py` |
 | Memory errors in the C parser: 20 000 inputs under AddressSanitizer and UndefinedBehaviorSanitizer | `test_esp32.py` |
 | The C firmware: patched image, cloned flash and fuses, Secure Boot | `test_esp32_qemu.py` |
@@ -83,6 +83,9 @@ These are known limits, not bugs.
 
 **Demo set-up**
 
+- **The lab has no login.** `trustmesh lab` answers only on localhost and refuses requests that come from other
+  websites, but every program and user on the same computer can operate it. It holds nothing real. The code
+  refuses to start any other dashboard without a login.
 - `trustmesh init` writes manufacturer, build, release and gateway keys into one folder, unencrypted. Real
   deployments keep them on separate machines, the signing keys in an HSM.
 - P-256 is not safe against a large quantum computer.

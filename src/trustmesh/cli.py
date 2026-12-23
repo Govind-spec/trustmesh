@@ -18,7 +18,7 @@ from .device.agent import Agent, Endpoint
 from .device.soc import SimulatedSoC
 from .errors import SecurityError
 from .firmware import parse_version
-from .gateway.api import Dashboard
+from .gateway.api import LOCAL_HOSTS, Dashboard
 from .gateway.operator import OperatorAuth, create_operator
 from .pki import Assurance
 from .policy import Policy
@@ -40,16 +40,14 @@ async def _lab(args) -> int:
     from .sim.control import ScenarioRunner
 
     lab = await Lab.start(port=args.port, interval=2.0)
-    token = create_operator(lab.deployment.operator_file)
     runner = ScenarioRunner(lab, pace=args.pace)
-    dashboard = Dashboard(
-        lab.platform, OperatorAuth(lab.deployment.operator_file), port=args.dashboard_port, lab=runner
-    )
+    no_login = None  # a throwaway demo that only this computer can reach
+    dashboard = Dashboard(lab.platform, no_login, port=args.dashboard_port, lab=runner)
     await dashboard.start()
     await lab.start_fleet()
     print(f"\n  TrustMesh lab is running: 1 gateway and {len(FLEET)} simulated devices")
     print(f"  Devices    tls://127.0.0.1:{lab.gateway.port}")
-    print(f"  Dashboard  {dashboard.url}#token={token}")
+    print(f"  Dashboard  {dashboard.url}")
     print("\n  Everything is temporary and is deleted when you press Ctrl+C.\n", flush=True)
     await _until_stopped()
     await runner.stop()
@@ -112,7 +110,7 @@ async def _gateway(args) -> int:
     _import_releases(deployment, platform)
     gateway = open_gateway(deployment, platform, args.host, args.port)
     tls = None
-    if args.dashboard_host not in ("127.0.0.1", "localhost"):
+    if args.dashboard_host not in LOCAL_HOSTS:
         # The operator token must not cross a network in clear text.
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(deployment.gateway_cert_file, deployment.gateway_key_file)

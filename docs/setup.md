@@ -25,7 +25,8 @@ source .venv/bin/activate
 trustmesh lab
 ```
 
-It prints a dashboard link with a login token. Everything is temporary and is deleted when you press Ctrl+C.
+It prints a dashboard link. There is no login, because the lab contains only simulated devices and accepts
+browsers on this computer only. Everything is temporary and is deleted when you press Ctrl+C.
 
 | Option | Meaning |
 |---|---|

@@ -19,6 +19,7 @@ from .platform import Platform
 
 log = logging.getLogger("trustmesh.dashboard")
 COOKIE = "trustmesh_session"
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
 
 _HEADERS = {
     "Content-Security-Policy": (
@@ -48,21 +49,21 @@ class Dashboard:
     def __init__(
         self,
         platform: Platform,
-        auth: OperatorAuth,
+        auth: OperatorAuth | None,
         *,
         host: str = "127.0.0.1",
         port: int = 8080,
         tls: ssl.SSLContext | None = None,
         lab: LabControl | None = None,
     ):
+        if auth is None and (lab is None or host not in LOCAL_HOSTS):
+            raise ValueError("only the lab, on this computer, may run without a login")
         self.platform, self.auth, self.lab = platform, auth, lab
         self.host, self.port, self._tls = host, port, tls
         self._runner: web.AppRunner | None = None
         app = web.Application(middlewares=[self._guard], client_max_size=16 << 10)
         app.add_routes(
             [
-                web.post("/api/login", self._login),
-                web.post("/api/logout", self._logout),
                 web.get("/api/state", self._state),
                 web.get("/api/events", self._events),
                 web.get("/api/devices/{id}/audit", self._device_audit),
@@ -73,6 +74,8 @@ class Dashboard:
                 web.get("/{name:|app\\.js|style\\.css}", self._static),
             ]
         )
+        if auth is not None:
+            app.add_routes([web.post("/api/login", self._login), web.post("/api/logout", self._logout)])
         self.app = app
 
     async def start(self) -> None:
@@ -107,7 +110,7 @@ class Dashboard:
                 if request.content_type != "application/json":  # a plain HTML form cannot send this
                     raise web.HTTPUnsupportedMediaType(text="Send application/json")
             public = request.path == "/api/login" or not request.path.startswith("/api/")
-            if not public and not self.auth.valid(request.cookies.get(COOKIE)):
+            if not public and not self._logged_in(request):
                 raise web.HTTPUnauthorized(text="Log in first")
             response = await handler(request)
         except SecurityError as exc:
@@ -119,6 +122,9 @@ class Dashboard:
         if not response.prepared:
             response.headers.update(_HEADERS)
         return response
+
+    def _logged_in(self, request: web.Request) -> bool:
+        return self.auth is None or self.auth.valid(request.cookies.get(COOKIE))
 
     async def _body(self, request: web.Request, *fields: str) -> list[str]:
         try:
@@ -171,6 +177,7 @@ class Dashboard:
                 "result_lifetime": p.policy.result_lifetime,
             },
             "lab": self.lab.describe() if self.lab else None,
+            "login": self.auth is not None,
         }
 
     async def _state(self, _: web.Request) -> web.Response:
@@ -182,8 +189,7 @@ class Dashboard:
         with self.platform.hub.subscribe() as queue, contextlib.suppress(ConnectionResetError):
             await response.prepare(request)
             await self._send(response, "snapshot", self._snapshot())
-            session = request.cookies.get(COOKIE)
-            while self.auth.valid(session):  # logging out also ends the stream
+            while self._logged_in(request):  # logging out also ends the stream
                 try:
                     kind, data = await asyncio.wait_for(queue.get(), 15)
                 except TimeoutError:

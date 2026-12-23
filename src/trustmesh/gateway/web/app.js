@@ -111,6 +111,7 @@ function connect() {
     Object.assign(state, data, { devices: new Map(data.devices.map((d) => [d.id, d])) });
     $("login").hidden = true;
     $("app").hidden = false;
+    $("logout").hidden = !data.login; // the lab has no login
     setLive(true);
     buildLab();
   };
